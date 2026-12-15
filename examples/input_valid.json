@@ -1,0 +1,9 @@
+{
+  "inquiry_id": "INQ-2026-0042",
+  "received_at": "2026-12-14T09:15:00Z",
+  "sender_email": "ops.lead@northwind-example.de",
+  "company_name": "Northwind Logistics",
+  "source_channel": "email",
+  "subject": "Help automating client onboarding intake and status updates",
+  "body_text": "Hi, we receive around 80 client onboarding requests a month via email and spreadsheets. Right now someone manually copies details into our tracker and drafts follow-ups. Could we get help scoping an automated workflow before Q2?"
+}
