@@ -52,13 +52,35 @@ Secrets managed exclusively via environment variables (.env).
 
 
 ## Repository Structure
-See agents.md and contracts.md for full specifications, schemas, and examples.
 
+* `src/input_validation.py` — Input contract validation and deduplication check
+* `src/llm_transform.py` — PII-minimized LLM transformation client
+* `src/output_validation.py` — Output enum validation and deterministic CRM mapping
+* `src/crm_client.py` — Idempotent CRM HTTP client and append-only JSONL evidence logger
+* `src/integration.py` — CLI pipeline orchestrator
+* `mock_crm.py` — Local dummy CRM HTTP server for end-to-end `POST` simulation
+* `tests/test_pipeline.py` — Pytest suite covering validation, PII minimization, enrichment, and failure modes
+* `examples/` — Sample valid/invalid inputs and expected/rejected output records
+* `contracts.md` & `agents.md` — System contract and agent boundary specifications
 
-## Setup & Usage (In Progress — Day 2)
+## Setup (Clean Virtual Environment)
 
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env
-python src/integration.py --input examples/input_valid.json
+1. Create and activate a dedicated virtual environment:
+   * **Git Bash (Windows):**
+     ```bash
+     python -m venv .venv
+     source .venv/Scripts/activate
+     ```
+   * **PowerShell (Windows):**
+     ```powershell
+     python -m venv .venv
+     .\.venv\Scripts\Activate.ps1
+     ```
+   * **macOS / Linux:**
+     ```bash
+     python3 -m venv .venv
+     source .venv/bin/activate
+     ```
+2. Install project dependencies:
+   ```bash
+   pip install -r requirements.txt
