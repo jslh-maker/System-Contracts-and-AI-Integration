@@ -34,19 +34,21 @@ project-1/
 ├── contracts.md               # Input, LLM, and Output system contracts
 ├── requirements.txt           # Python dependencies
 ├── .env.example               # Required environment variable names (no secrets)
+├── mock_crm.py                # Local dummy CRM HTTP server for end-to-end POST simulation
+├── ui_server.py               # Optional local browser UI wrapper for single-payload testing
 ├── src/
 │   ├── input_validation.py    # Schema, type, format, and deduplication checks
 │   ├── llm_transform.py       # Prompt construction and LLM API client
 │   ├── output_validation.py   # LLM response validation + deterministic scope mapping
+│   ├── crm_client.py          # Idempotent CRM HTTP client and append-only JSONL evidence logger
 │   └── integration.py         # End-to-end pipeline orchestration & destination POST
 ├── examples/
 │   ├── input_valid.json       # Valid consulting inquiry fixture
 │   ├── input_invalid.json     # Invalid input fixture (bad timestamp, empty subject)
-│   ├── llm_response.json      # Valid raw LLM output fixture
 │   ├── output_rejected.json   # Invalid LLM output blocked before destination call
 │   └── output_record.json     # Valid final destination payload fixture
 ├── tests/
-│   └── test_integration.py    # Automated tests for happy path and failure cases
+│   └── test_pipeline.py       # Automated tests for happy path and failure cases
 └── logs/                      # Runtime evidence (gitignored except sample evidence)
 ```
 
