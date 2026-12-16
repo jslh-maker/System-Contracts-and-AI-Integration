@@ -44,15 +44,12 @@ class LLMClassificationOutput(BaseModel):
     stated_timeline: str | None = None
     stated_budget: str | None = None
 
-    @field_validator("problem_summary")
+    @field_validator("problem_summary", mode="before")
     @classmethod
-    def validate_problem_summary(cls, value: str) -> str:
-        trimmed = value.strip()
-        if len(trimmed) < 15:
-            raise ValueError("problem_summary must be at least 15 non-whitespace characters")
-        if len(trimmed) > 300:
-            raise ValueError("problem_summary must be at most 300 characters")
-        return trimmed
+    def validate_problem_summary(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip()
+        return value
 
     @field_validator("stated_timeline", "stated_budget")
     @classmethod
