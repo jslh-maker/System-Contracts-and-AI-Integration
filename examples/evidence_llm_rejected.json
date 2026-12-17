@@ -1,0 +1,11 @@
+{
+  "logged_at": "2026-12-15T14:25:03Z",
+  "inquiry_id": "INQ-2026-0042",
+  "trace_id": "4a0a0123-3f64-4188-8541-16502306457d",
+  "input_hash": "aa784f1c3c151fab91e98b808404f9fbe30cd07f9eff2e8a92325ed33f069000",
+  "validation_status": "llm_rejected",
+  "raw_llm_response": null,
+  "destination_http_status": null,
+  "destination_record_id": null,
+  "error_message": "LLM API request failed: 401 Client Error: Unauthorized for url: https://api.openai.com/v1/chat/completions"
+}

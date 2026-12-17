@@ -1,0 +1,11 @@
+{
+  "logged_at": "2026-12-17T10:00:00Z",
+  "inquiry_id": "INQ-2026-0043",
+  "trace_id": "6cd209a3-c30b-4f31-b332-125053a23639",
+  "input_hash": "b1946ac92492d2347c6235b4d2611184",
+  "validation_status": "destination_failed",
+  "raw_llm_response": "{\"service_category\":\"workflow_automation\",\"urgency\":\"medium\",\"estimated_scope_tier\":\"medium\",\"problem_summary\":\"Automate monthly intake of 80 client onboarding requests and status tracking.\",\"stated_timeline\":\"before Q2\",\"stated_budget\":null}",
+  "destination_http_status": 429,
+  "destination_record_id": null,
+  "error_message": "CRM API returned HTTP 429: Simulated CRM HTTP 429"
+}

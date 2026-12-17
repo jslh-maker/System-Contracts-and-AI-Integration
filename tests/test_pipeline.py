@@ -140,3 +140,80 @@ def test_end_to_end_blocks_invalid_llm_output_before_crm(
     assert code == 1
     assert res["status"] == "rejected_llm_output"
     mock_crm.assert_not_called()
+
+
+@patch("src.integration.post_lead_to_crm")
+@patch("src.integration.transform_inquiry_with_llm")
+def test_end_to_end_malformed_llm_output_rejected(
+    mock_llm: MagicMock,
+    mock_crm: MagicMock,
+    tmp_path: Path,
+) -> None:
+    log_path = tmp_path / "evidence.jsonl"
+    mock_llm.return_value = (False, "{not valid json", None, "Invalid JSON from LLM")
+
+    code, res = run_pipeline(Path("examples/input_valid.json"), evidence_log_path=log_path)
+    assert code == 1
+    assert res["status"] == "rejected_llm"
+    mock_crm.assert_not_called()
+
+    entries = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+    assert len(entries) == 1
+    assert entries[0]["validation_status"] == "llm_rejected"
+    assert entries[0]["raw_llm_response"] == "{not valid json"
+
+
+@patch("src.integration.post_lead_to_crm")
+@patch("src.integration.transform_inquiry_with_llm")
+def test_end_to_end_rejects_ungrounded_timeline_and_budget(
+    mock_llm: MagicMock,
+    mock_crm: MagicMock,
+    tmp_path: Path,
+) -> None:
+    log_path = tmp_path / "evidence.jsonl"
+    ungrounded_llm_json = {
+        "service_category": "workflow_automation",
+        "urgency": "medium",
+        "estimated_scope_tier": "medium",
+        "problem_summary": "Automate monthly intake of 80 client onboarding requests and status tracking.",
+        "stated_timeline": "next Monday",  # Not in input_valid.json ("before Q2" is)
+        "stated_budget": "EUR 250k",  # Not in input_valid.json
+    }
+    mock_llm.return_value = (True, json.dumps(ungrounded_llm_json), ungrounded_llm_json, None)
+
+    code, res = run_pipeline(Path("examples/input_valid.json"), evidence_log_path=log_path)
+    assert code == 1
+    assert res["status"] == "rejected_llm_output"
+    assert any("stated_timeline" in err for err in res["errors"])
+    assert any("stated_budget" in err for err in res["errors"])
+    mock_crm.assert_not_called()
+
+
+@patch("src.integration.post_lead_to_crm")
+@patch("src.integration.transform_inquiry_with_llm")
+def test_end_to_end_crm_500_or_429_marks_destination_failed(
+    mock_llm: MagicMock,
+    mock_crm: MagicMock,
+    tmp_path: Path,
+) -> None:
+    log_path = tmp_path / "evidence.jsonl"
+    valid_llm_json = {
+        "service_category": "workflow_automation",
+        "urgency": "medium",
+        "estimated_scope_tier": "medium",
+        "problem_summary": "Automate monthly intake of 80 client onboarding requests and status tracking.",
+        "stated_timeline": "before Q2",
+        "stated_budget": None,
+    }
+    mock_llm.return_value = (True, json.dumps(valid_llm_json), valid_llm_json, None)
+    mock_crm.return_value = (False, 429, None, "CRM API returned HTTP 429: Too Many Requests")
+
+    code, res = run_pipeline(Path("examples/input_valid.json"), evidence_log_path=log_path)
+    assert code == 1
+    assert res["status"] == "destination_failed"
+    assert res["http_status"] == 429
+
+    entries = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+    assert len(entries) == 1
+    assert entries[0]["validation_status"] == "destination_failed"
+    assert entries[0]["destination_http_status"] == 429

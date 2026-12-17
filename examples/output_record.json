@@ -9,7 +9,7 @@
   "service_category": "workflow_automation",
   "urgency": "medium",
   "estimated_scope_tier": "medium",
-  "indicative_value_band": "€15k-€50k (indicative)",
+  "indicative_value_band": "EUR 15k-50k (indicative)",
   "suggested_resources": "1 Lead Consultant + 1 AI Engineer (4-8 weeks)",
   "problem_summary": "Client receives ~80 monthly onboarding requests via email and spreadsheets and wants help scoping an automated intake and status-tracking workflow.",
   "stated_timeline": "before Q2",

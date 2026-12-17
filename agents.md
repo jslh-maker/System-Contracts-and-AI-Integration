@@ -4,7 +4,7 @@
 Build a deterministic Python integration that receives an inbound consulting inquiry JSON payload, validates it against a strict input contract, calls an LLM for **one bounded classification and summarization transformation**, validates the LLM output against strict schemas and allowed enums, maps the validated scope tier deterministically to indicative value bands and resource guidance, and sends the validated record to a Consulting Pipeline CRM API (or safe mock endpoint) with full audit evidence.
 
 ## 2. Active Scope (In Scope)
-- Single-inquiry CLI/script execution (`python src/integration.py --input <path>`).
+- Single-inquiry CLI/script execution (`python -m src.integration --input <path>`).
 - Deterministic input validation and `inquiry_id` deduplication check.
 - Data-minimized LLM call passing only `company_name`, `subject`, and `body_text` (excluding `sender_email` and IDs)
 - Strict output validation blocking malformed JSON, missing fields, or out-of-enum values before calling the destination API.
@@ -23,44 +23,47 @@ Build a deterministic Python integration that receives an inbound consulting inq
 ## 4. System Contracts
 All code must strictly enforce the schemas, allowed enums, rejection rules, and traceability rules defined in `contracts.md`:
 - **Input Contract:** Required fields (`inquiry_id`, `received_at`, `sender_email`, `subject`, `body_text`), optional fields (`company_name`, `source_channel`), and duplicate `inquiry_id` rejection.
-- **LLM Contract:** Strict JSON output with `service_category`, `urgency`, `estimated_scope_tier`, `problem_summary`, `stated_timeline`, `stated_budget`.
+- **LLM Contract:** Strict JSON output with `service_category`, `urgency`, `estimated_scope_tier`, `problem_summary`, `stated_timeline`, `stated_budget` (with non-null `stated_timeline` and `stated_budget` grounded in the inquiry text).
 - **Output Contract:** Complete CRM payload combining deterministic input and mapped fields with validated LLM fields plus `trace_id` and `processed_at`.
 
 ## 5. Repository Map
 ```text
 project-1/
-├── README.md                  # Architecture, flow diagram, setup, and demo guide
-├── agents.md                  # Instructions and guardrails for coding agents
-├── contracts.md               # Input, LLM, and Output system contracts
-├── requirements.txt           # Python dependencies
-├── .env.example               # Required environment variable names (no secrets)
-├── mock_crm.py                # Local dummy CRM HTTP server for end-to-end POST simulation
-├── ui_server.py               # Optional local browser UI wrapper for single-payload testing
+├── README.md                          # Architecture, flow diagram, setup, and demo guide
+├── agents.md                          # Instructions and guardrails for coding agents
+├── contracts.md                       # Input, LLM, and Output system contracts
+├── requirements.txt                   # Python dependencies
+├── .env.example                       # Required environment variable names (no secrets)
+├── mock_crm.py                        # Local dummy CRM HTTP server for POST & error simulation
+├── ui_server.py                       # Optional local browser UI wrapper for single-payload testing
 ├── src/
-│   ├── input_validation.py    # Schema, type, format, and deduplication checks
-│   ├── llm_transform.py       # Prompt construction and LLM API client
-│   ├── output_validation.py   # LLM response validation + deterministic scope mapping
-│   ├── crm_client.py          # Idempotent CRM HTTP client and append-only JSONL evidence logger
-│   └── integration.py         # End-to-end pipeline orchestration & destination POST
+│   ├── input_validation.py            # Schema, type, format, and deduplication checks
+│   ├── llm_transform.py               # Prompt construction and LLM API client
+│   ├── output_validation.py           # LLM response validation + deterministic scope mapping
+│   ├── crm_client.py                  # Idempotent CRM HTTP client and append-only JSONL evidence logger
+│   └── integration.py                 # End-to-end pipeline orchestration, grounding & destination POST
 ├── examples/
-│   ├── input_valid.json       # Valid consulting inquiry fixture
-│   ├── input_invalid.json     # Invalid input fixture (bad timestamp, empty subject)
-│   ├── output_rejected.json   # Invalid LLM output blocked before destination call
-│   └── output_record.json     # Valid final destination payload fixture
+│   ├── input_valid.json               # Valid consulting inquiry fixture
+│   ├── input_invalid.json             # Invalid input fixture (bad timestamp, empty subject)
+│   ├── output_rejected.json           # Invalid LLM output blocked before destination call
+│   ├── output_record.json             # Valid final destination payload fixture
+│   ├── evidence_passed.json           # Sample passing run evidence record
+│   ├── evidence_llm_rejected.json     # Sample LLM failure/rejection evidence record
+│   └── evidence_destination_failed.json # Sample CRM 429/500 failure evidence record
 ├── tests/
-│   └── test_pipeline.py       # Automated tests for happy path and failure cases
-└── logs/                      # Runtime evidence (gitignored except sample evidence)
+│   └── test_pipeline.py               # Automated tests for happy path and failure cases
+└── logs/                              # Runtime evidence (gitignored)
 ```
 
 ## 6. Commands to Run and Test
 
 Install dependencies: pip install -r requirements.txt
 
-Run happy path: python src/integration.py --input examples/input_valid.json
+Run happy path: python -m src.integration --input examples/input_valid.json
 
-Run invalid input failure case: python src/integration.py --input examples/input_invalid.json
+Run invalid input failure case: python -m src.integration --input examples/input_invalid.json
 
-Run test suite: pytest -v
+Run test suite: python -m pytest -v
 
 ## 7. Rules for Handling Secrets
 Read all API keys and endpoint URLs from environment variables via .env.
@@ -77,10 +80,10 @@ Update contracts.md first if any field name, type, or allowed enum changes, then
 Keep functions small, modular, and deterministic outside llm_transform.py.
 
 ## 9. Definition of Done
-[ ] All contracts in contracts.md are enforced in code.
+[x] All contracts in contracts.md are enforced in code.
 
-[ ] Happy path runs end-to-end and logs evidence (inquiry_id + trace_id).
+[x] Happy path runs end-to-end and logs evidence (inquiry_id + trace_id).
 
-[ ] All required failure cases (missing required field, invalid type, invalid LLM JSON, missing LLM field, destination API failure, duplicate inquiry_id) are handled cleanly without sending invalid data to the destination.
+[x] All required failure cases (missing required field, invalid type, invalid LLM JSON, missing LLM field, ungrounded timeline/budget, destination API failure, duplicate inquiry_id) are handled cleanly without sending invalid data to the destination.
 
-[ ] Automated tests in tests/ pass and README.md enables clean reproduction.
+[x] Automated tests in tests/ pass and README.md enables clean reproduction.

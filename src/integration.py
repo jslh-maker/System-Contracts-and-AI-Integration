@@ -22,6 +22,26 @@ from src.output_validation import build_crm_payload, validate_llm_output
 
 load_dotenv()
 
+def _find_ungrounded_fields(
+    stated_timeline: str | None,
+    stated_budget: str | None,
+    subject: str,
+    body_text: str,
+) -> list[str]:
+    """Ensure non-null stated_timeline and stated_budget appear in the inquiry text."""
+    source_text = f"{subject}\n{body_text}".lower()
+    ungrounded: list[str] = []
+
+    for field_name, value in (
+        ("stated_timeline", stated_timeline),
+        ("stated_budget", stated_budget),
+    ):
+        if value and value.strip().lower() not in source_text:
+            ungrounded.append(
+                f"{field_name} ('{value}') is not grounded in inquiry text."
+            )
+
+    return ungrounded
 
 def run_pipeline(
     input_path: Path,
@@ -111,6 +131,18 @@ def run_pipeline(
 
     # 4. Trust Boundary 3: Output Validation & Deterministic Enrichment
     is_valid_output, validated_llm_output, output_errors = validate_llm_output(parsed_llm_obj)
+
+    if is_valid_output and validated_llm_output is not None:
+        grounding_errors = _find_ungrounded_fields(
+            stated_timeline=validated_llm_output.stated_timeline,
+            stated_budget=validated_llm_output.stated_budget,
+            subject=validated_inquiry.subject,
+            body_text=validated_inquiry.body_text,
+        )
+        if grounding_errors:
+            is_valid_output = False
+            output_errors = [*output_errors, *grounding_errors]
+
     if not is_valid_output or validated_llm_output is None:
         error_msg = "; ".join(output_errors)
         append_evidence_record(
